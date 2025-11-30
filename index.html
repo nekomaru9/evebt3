@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>地域イベント（子育て支援） - 日付で絞り込み</title>
+  <style>
+    :root{
+      --bg: #fff7fb;
+      --card: #fff;
+      --muted: #8f7280;
+      --accent: #f7c6d6; /* soft pink */
+      --accent-2: #ffdfe8;
+      --shadow: 0 6px 18px rgba(160,120,140,0.12);
+      --radius: 14px;
+      font-family: "Noto Sans JP", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+
+    html,body{height:100%;background:linear-gradient(180deg,var(--bg),#fff);margin:0;color:#3b2d33}
+    .wrap{max-width:720px;margin:18px auto;padding:14px}
+
+    header{display:flex;align-items:center;gap:12px}
+    .logo{
+      width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;font-weight:700;color:#6b2b44;box-shadow:var(--shadow)
+    }
+    h1{font-size:18px;margin:0}
+    p.lead{margin:6px 0 0;font-size:13px;color:var(--muted)}
+
+    .controls{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+    .seg{display:flex;background:transparent;border-radius:999px;padding:4px;border:1px solid rgba(107,43,68,0.07)}
+    .seg button{border:0;background:transparent;padding:8px 12px;border-radius:999px;font-weight:600}
+    .seg button.active{background:linear-gradient(180deg,rgba(255,255,255,0.9),rgba(255,255,255,0.7));box-shadow:0 6px 12px rgba(107,43,68,0.06);}
+
+    .search{flex:1;display:flex;align-items:center;background:var(--card);padding:10px;border-radius:12px;box-shadow:var(--shadow)}
+    .search input{border:0;outline:0;font-size:14px;width:100%;background:transparent}
+
+    .filters{display:flex;gap:8px;margin-top:8px}
+    .chip{background:transparent;padding:8px 10px;border-radius:999px;border:1px dashed rgba(107,43,68,0.06);font-size:13px}
+
+    .list{margin-top:12px;display:grid;grid-template-columns:1fr;gap:12px}
+    .card{background:var(--card);border-radius:var(--radius);padding:12px;box-shadow:var(--shadow);display:flex;gap:12px;align-items:flex-start}
+    .date{min-width:72px;text-align:center;padding:8px;border-radius:10px;background:linear-gradient(180deg,var(--accent-2),#fff);font-weight:700}
+    .date small{display:block;font-weight:600;color:var(--muted);font-size:12px}
+    .meta{flex:1}
+    .title{font-weight:800;margin:0 0 6px}
+    .desc{margin:0;color:var(--muted);font-size:13px}
+    .tag{display:inline-block;margin-top:8px;padding:6px 8px;border-radius:8px;background:linear-gradient(90deg,var(--accent),#ffeef5);font-size:12px;font-weight:700}
+
+    footer{margin:18px 0;text-align:center;color:var(--muted);font-size:13px}
+
+    /* responsive spacing for mobile thumbs */
+    @media(min-width:520px){.wrap{padding:22px}}
+
+    /* subtle animations */
+    .card{transition:transform .18s ease,box-shadow .18s ease}
+    .card:active{transform:translateY(2px)}
+
+    /* empty */
+    .empty{padding:18px;text-align:center;color:var(--muted);background:linear-gradient(180deg,#fff,#fff0);border-radius:12px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo">こ
+      </div>
+      <div>
+        <h1>地域イベント（子育て向け）</h1>
+        <p class="lead">今日・今週のイベントを日付で絞り込み。タップで詳細表示。</p>
+      </div>
+    </header>
+
+    <div class="controls">
+      <div class="seg" role="tablist" aria-label="絞り込み">
+        <button id="btn-all" class="active" data-filter="all">全て</button>
+        <button id="btn-today" data-filter="today">今日</button>
+        <button id="btn-week" data-filter="week">今週</button>
+      </div>
+
+      <div class="search" style="min-width:160px;">
+        <input id="search" type="search" placeholder="キーワードで検索（例：親子, 保育）" />
+      </div>
+    </div>
+
+    <div class="filters" id="extraFilters">
+      <div class="chip">無料イベントのみ</div>
+      <div class="chip">屋内</div>
+      <div class="chip">年齢：0-3歳</div>
+    </div>
+
+    <div id="list" class="list" aria-live="polite">
+      <!-- cards inserted here -->
+    </div>
+
+    <footer>日付はローカル（端末）のタイムゾーンで判定します。</footer>
+  </div>
+
+  <script>
+    // --- sample event data ---
+    const events = [
+      { id:1, title:'親子で楽しむリトミック', date:'2025-11-30', time:'10:30-11:30', place:'こどもセンター', free:true, age:'0-3歳', desc:'音に合わせて体を動かす親子イベント。', tags:['屋内','予約不要'] },
+      { id:2, title:'公園であそぼう（自然観察）', date:'2025-12-01', time:'09:00-11:00', place:'緑の公園', free:false, age:'3-6歳', desc:'虫や植物を観察します。お弁当持参推奨。', tags:['屋外'] },
+      { id:3, title:'絵本の読み聞かせ', date:'2025-12-02', time:'14:00-14:40', place:'図書館', free:true, age:'0-6歳', desc:'人気の絵本をボランティアスタッフが読み聞かせします。', tags:['屋内','予約不要'] },
+      { id:4, title:'子育て相談ワークショップ', date:'2025-12-04', time:'13:00-15:00', place:'市民会館', free:true, age:'全年齢', desc:'専門家による個別相談もあり（要申込）。', tags:['屋内','要申込'] },
+      { id:5, title:'ベビーマッサージ体験', date:'2025-12-07', time:'11:00-12:00', place:'子育てサロン', free:false, age:'0-12ヶ月', desc:'少人数制のハンズオン講座です。', tags:['屋内','要申込'] },
+      { id:6, title:'親子クッキング（簡単おやつ）', date:'2025-11-30', time:'16:00-17:00', place:'公民館', free:true, age:'2-6歳', desc:'火を使わない簡単おやつを親子で作ります。', tags:['屋内'] }
+    ];
+
+    // utilities
+    function toDateOnly(d){
+      // return yyyy-mm-dd for a Date or string
+      const date = (d instanceof Date) ? d : new Date(d + 'T00:00:00');
+      const y = date.getFullYear();
+      const m = String(date.getMonth()+1).padStart(2,'0');
+      const day = String(date.getDate()).padStart(2,'0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function isToday(dateStr){
+      return toDateOnly(new Date()) === toDateOnly(dateStr);
+    }
+
+    function isThisWeek(dateStr){
+      // define week as Mon-Sun
+      const d = new Date(dateStr + 'T00:00:00');
+      const today = new Date();
+      const day = today.getDay() || 7; // 1..7 (Mon..Sun)
+      const monday = new Date(today);
+      monday.setDate(today.getDate() - (day - 1));
+      monday.setHours(0,0,0,0);
+      const sunday = new Date(monday);
+      sunday.setDate(monday.getDate() + 6);
+      sunday.setHours(23,59,59,999);
+      return d >= monday && d <= sunday;
+    }
+
+    // render
+    const listEl = document.getElementById('list');
+    const searchEl = document.getElementById('search');
+    const buttons = document.querySelectorAll('.seg button');
+
+    function formatDateLabel(dateStr){
+      const d = new Date(dateStr + 'T00:00:00');
+      const mm = d.getMonth()+1; const dd = d.getDate();
+      const weekday = ['日','月','火','水','木','金','土'][d.getDay()];
+      return `${mm}/${dd} (${weekday})`;
+    }
+
+    function render(filtered){
+      listEl.innerHTML = '';
+      if(!filtered.length){
+        listEl.innerHTML = `<div class="empty">該当するイベントはありません。</div>`;
+        return;
+      }
+      filtered.forEach(ev => {
+        const card = document.createElement('article');
+        card.className = 'card';
+        card.setAttribute('tabindex', '0');
+        card.innerHTML = `
+          <div class="date">
+            <div style="font-size:16px">${formatDateLabel(ev.date)}</div>
+            <small>${ev.time}</small>
+          </div>
+          <div class="meta">
+            <div class="title">${ev.title}</div>
+            <div class="desc">${ev.desc} <strong>（場所：${ev.place}）</strong></div>
+            <div class="tag">${ev.free ? '無料' : '有料'} ・ ${ev.age}</div>
+          </div>
+        `;
+
+        // click to show more (simple expand)
+        card.addEventListener('click', ()=>{
+          alert(`${ev.title}\n\n日付: ${ev.date} ${ev.time}\n場所: ${ev.place}\n\n${ev.desc}\n\nタグ: ${ev.tags.join(', ')}`);
+        });
+
+        listEl.appendChild(card);
+      });
+    }
+
+    function applyFilter(mode, keyword){
+      let filtered = events.slice().sort((a,b)=> a.date.localeCompare(b.date));
+      if(mode === 'today') filtered = filtered.filter(e=> isToday(e.date));
+      if(mode === 'week') filtered = filtered.filter(e=> isThisWeek(e.date));
+      if(keyword) filtered = filtered.filter(e=> (e.title+e.desc+e.place+e.tags.join(' ')).toLowerCase().includes(keyword.toLowerCase()));
+      render(filtered);
+    }
+
+    // init
+    let current = 'all';
+    applyFilter(current, '');
+
+    // hook up buttons
+    buttons.forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        buttons.forEach(b=>b.classList.remove('active'));
+        btn.classList.add('active');
+        current = btn.dataset.filter;
+        applyFilter(current, searchEl.value.trim());
+      });
+    });
+
+    searchEl.addEventListener('input', (e)=>{
+      applyFilter(current, e.target.value.trim());
+    });
+
+    // accessibility: keyboard shortcut (t: today, w: week, a: all)
+    document.addEventListener('keydown', (e)=>{
+      if(e.key === 't') document.getElementById('btn-today').click();
+      if(e.key === 'w') document.getElementById('btn-week').click();
+      if(e.key === 'a') document.getElementById('btn-all').click();
+    });
+
+  </script>
+</body>
+</html>
